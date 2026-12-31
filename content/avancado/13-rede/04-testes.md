@@ -12,6 +12,7 @@ ping -c 4 1.1.1.1              # Internet por IP?
 ping -c 4 debian.org           # e por nome (DNS)?
 traceroute debian.org          # caminho salto a salto (apt install traceroute)
 mtr debian.org                 # ping + traceroute contínuo, mostra perda por salto
+mtr -n --report debian.org     # envia 10 pacotes e gera um relatório (bom para um chamado)
 tracepath debian.org           # sem root, descobre também o MTU
 ```
 
@@ -22,6 +23,8 @@ sudo apt install dnsutils      # dig, host, nslookup
 dig debian.org                 # resposta completa
 dig +short debian.org A
 dig +short debian.org MX
+dig +short debian.org NS       # servidores de nomes do domínio
+dig +short debian.org TXT      # SPF, verificações de domínio
 dig @9.9.9.9 debian.org        # pergunta a um servidor específico
 dig -x 1.1.1.1                 # DNS reverso
 host debian.org
@@ -36,6 +39,32 @@ curl -4 / curl -6                        # força IPv4 ou IPv6
 wget https://exemplo.com/arquivo.iso     # downloads
 nc -zv servidor 5432                     # porta TCP aberta?
 ```
+
+## curl na prática
+
+O `curl` faz uma requisição e escreve a resposta na tela. Estas opções cobrem o dia a dia:
+
+```bash
+curl -L http://debian.org                        # segue redirecionamentos
+curl -o pagina.html https://debian.org           # salva com o nome que você escolher
+curl -O https://exemplo.com/arquivo.iso          # salva com o nome do arquivo na URL
+curl -fsSL https://exemplo.com/chave.gpg         # para scripts: falha em erro HTTP e não mostra progresso
+curl -u maria http://intranet.curso.lan          # autenticação (pede a senha)
+curl -H 'Accept: application/json' https://httpbin.org/get      # envia um cabeçalho
+curl -d 'nome=ana&setor=ti' https://httpbin.org/post            # envia dados (POST)
+curl -o /dev/null -s -w '%{http_code} %{time_total}s\n' https://debian.org   # código e tempo total
+```
+
+| Opção | Efeito |
+|---|---|
+| `-s` / `-S` | silencia o progresso / mas ainda mostra erros |
+| `-f` | retorna erro se o servidor responder 400 ou superior |
+| `-k` | ignora erros de certificado (só em laboratório) |
+
+{{% notice warning %}}
+Evite `curl ... | sudo bash`: você executa como root um script que não leu. Baixe, leia e só
+então execute.
+{{% /notice %}}
 
 ## Acesso remoto e transferência
 

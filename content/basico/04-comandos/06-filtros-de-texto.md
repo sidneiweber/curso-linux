@@ -1,7 +1,7 @@
 +++
 title = "Filtros de texto"
 weight = 6
-description = "head, tail, cut, tr, wc, nl, tac, sort, uniq, expand, join, split e xargs."
+description = "head, tail, cut, tr, wc, nl, tac, awk, sort, uniq, expand, join, split e xargs."
 +++
 
 **Filtros** são comandos que leem texto (de um arquivo ou da entrada padrão), transformam e
@@ -66,6 +66,35 @@ cut -d';' -f1,3 tabela.txt     # nome e salário
 cut -d: -f1,7 /etc/passwd      # usuário e shell de cada conta
 cut -c1-3 tabela.txt           # 3 primeiros caracteres de cada linha
 ```
+
+## awk — filtrar e calcular por colunas
+
+O `awk` é uma pequena linguagem de programação para texto organizado em colunas. A forma geral é
+`awk 'condição {ação}' arquivo`: para cada linha que atende à condição, a ação é executada.
+`$1` é o primeiro campo, `$2` o segundo, `$0` a linha inteira, e `-F` define o separador (o padrão
+são espaços e tabulações).
+
+```bash
+awk -F';' '{print $1}' tabela.txt                  # só os nomes
+awk -F';' '{print $3, $1}' tabela.txt              # troca a ordem das colunas (o cut não faz isso)
+awk -F';' '$2 == "ti" {print $1}' tabela.txt       # quem é do setor ti
+awk -F';' '$3 > 4000 {print $1, $3}' tabela.txt    # salários acima de 4000
+awk -F';' '$1 ~ /^[jp]/' tabela.txt                # nomes que começam com j ou p (regex)
+awk -F';' '{print NR": "$1}' tabela.txt            # NR é o número da linha
+```
+
+O bloco `END` roda depois da última linha, o que permite somar e contar:
+
+```bash
+awk -F';' '{soma += $3} END {print soma}' tabela.txt        # 15700
+awk -F';' '{soma += $3} END {print soma / NR}' tabela.txt   # média: 3925
+```
+
+{{% notice tip %}}
+Use **aspas simples** em volta do programa. Com aspas duplas, o shell substitui `$1` antes de o
+`awk` recebê-lo. Para salvar o resultado, o `>` vai **fora** das aspas:
+`awk -F';' '{print $1}' tabela.txt > nomes.txt`.
+{{% /notice %}}
 
 ## tr — trocar ou apagar caracteres
 

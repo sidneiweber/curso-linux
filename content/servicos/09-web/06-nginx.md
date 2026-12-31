@@ -78,6 +78,51 @@ curl -H 'Host: app.curso.lan' http://localhost/
 No Apache, o equivalente é `ProxyPass / http://127.0.0.1:3000/` com os módulos `proxy` e
 `proxy_http`.
 
+## Ajustes básicos
+
+Comece pelo `/etc/nginx/nginx.conf`. Procure as diretivas abaixo e **altere a linha que já
+existe** (repetir uma diretiva no mesmo contexto faz o `nginx -t` falhar):
+
+```nginx
+worker_processes auto;       # no topo: um processo por núcleo de CPU
+
+http {
+    server_tokens off;       # não informa a versão do Nginx nas respostas
+    gzip on;                 # compacta as respostas
+}
+```
+
+Por padrão, o `gzip` compacta apenas HTML. Para incluir outros tipos de texto e limitar o número
+de requisições por cliente, crie `/etc/nginx/conf.d/ajustes.conf`:
+
+```nginx
+gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+gzip_min_length 1024;        # não vale a pena compactar respostas minúsculas
+
+# 5 requisições por segundo por IP; 10 MB de memória para acompanhar os clientes
+limit_req_zone $binary_remote_addr zone=por_ip:10m rate=5r/s;
+```
+
+O limite só vale onde for aplicado. No proxy reverso, dentro de `location /`:
+
+```nginx
+limit_req zone=por_ip burst=10 nodelay;   # tolera rajadas de até 10 requisições extras
+limit_req_status 429;                     # "Too Many Requests" (o padrão é 503)
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+for i in $(seq 30); do curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: app.curso.lan' http://localhost/; done | sort | uniq -c
+```
+
+As primeiras requisições retornam `200` e as excedentes, `429`.
+
+{{% notice note %}}
+Atrás de outro proxy ou balanceador, `$binary_remote_addr` é o IP **dele**, e todos os clientes
+dividem o mesmo limite. Nesse caso, configure antes o módulo `realip`. Só copie valores de guias
+de *tuning* depois de medir: o que acelera um teste de carga pode prejudicar a produção.
+{{% /notice %}}
+
 ## Exercícios
 
 1. Publique `www.curso.lan` e `intranet.curso.lan` no Apache; a intranet deve exigir senha e
